@@ -66,8 +66,8 @@ class RiverPlatform:
         self.speed = speed
         self.direction = direction
         self.kind = kind
-        self.w = 84 if kind == "lilypad" else 132
-        self.h = 34
+        self.w = 96 if kind == "lilypad" else 144
+        self.h = 36
         self.has_flower = (kind == "lilypad" and random.random() < 0.35)
 
     def update(self):
@@ -78,7 +78,7 @@ class RiverPlatform:
             self.x = WIDTH + self.w
 
     def get_rect(self):
-        return pygame.Rect(int(self.x - self.w // 2 + 4), int(self.y - self.h // 2 + 4), self.w - 8, self.h - 8)
+        return pygame.Rect(int(self.x - self.w // 2), int(self.y - self.h // 2), self.w, self.h)
 
     def draw(self, surface):
         ix = int(self.x - self.w // 2)
@@ -128,7 +128,6 @@ class VoxelFrog:
         self.x = float(start_x)
         self.y = float(start_y)
         self.hop_timer = 0
-        self.facing_right = True
         self.goal_timer = 0
 
     def reset_pos(self):
@@ -137,19 +136,15 @@ class VoxelFrog:
         self.hop_timer = 0
         self.goal_timer = 0
 
-    def move(self, dx, dy):
+    def step(self, dx, dy):
         if self.goal_timer > 0:
             return
         self.x = max(45, min(WIDTH - 45, self.x + dx))
         self.y = max(112, min(HEIGHT - 45, self.y + dy))
-        if dx > 0:
-            self.facing_right = True
-        elif dx < 0:
-            self.facing_right = False
         self.hop_timer = 8
 
     def get_rect(self):
-        return pygame.Rect(int(self.x) - 12, int(self.y) - 12, 24, 24)
+        return pygame.Rect(int(self.x) - 10, int(self.y) - 10, 20, 20)
 
     def draw(self, surface):
         hop = -6 if self.hop_timer > 0 else 0
@@ -186,12 +181,12 @@ LANE_YS = [START_Y - LANE_STEP * i for i in range(1, 8)]
 def build_river(level):
     platforms = []
     fireflies = []
-    speed_mult = 1.0 + (level - 1) * 0.14
+    speed_mult = 1.0 + (level - 1) * 0.12
     for idx, ly in enumerate(LANE_YS):
         direction = 1 if idx % 2 == 0 else -1
-        base_speed = random.uniform(1.6, 2.8) * speed_mult
+        base_speed = random.uniform(1.4, 2.4) * speed_mult
         kind = "log" if idx % 3 == 1 else "lilypad"
-        count = 4 if kind == "lilypad" else 3
+        count = 5 if kind == "lilypad" else 4
         spacing = (WIDTH + 160) / count
         offset = random.uniform(0, spacing)
         for c in range(count):
@@ -218,13 +213,13 @@ while running:
             running = False
         elif event.type == pygame.KEYDOWN:
             if event.key in (pygame.K_UP, pygame.K_w, pygame.K_z):
-                frog.move(0, -LANE_STEP)
+                frog.step(0, -LANE_STEP)
             elif event.key in (pygame.K_DOWN, pygame.K_s):
-                frog.move(0, LANE_STEP)
+                frog.step(0, LANE_STEP)
             elif event.key in (pygame.K_LEFT, pygame.K_a, pygame.K_q):
-                frog.move(-52, 0)
+                frog.step(-52, 0)
             elif event.key in (pygame.K_RIGHT, pygame.K_d):
-                frog.move(52, 0)
+                frog.step(52, 0)
             elif event.key == pygame.K_r:
                 level = 1
                 score = 0
@@ -236,7 +231,6 @@ while running:
     for p in platforms:
         p.update()
 
-    # Arrivée sur la berge fleurie du haut avec courte pause visible
     if frog.goal_timer > 0:
         frog.goal_timer -= 1
         if frog.goal_timer == 0:
@@ -250,7 +244,6 @@ while running:
         for _ in range(18):
             sparks.append(PixelSpark(frog.x, frog.y, FROG_GREEN))
 
-    # Collecte des lucioles dorées
     frog_rect = frog.get_rect()
     for ff in fireflies[:]:
         ff.update()
@@ -262,7 +255,6 @@ while running:
             for _ in range(10):
                 sparks.append(PixelSpark(ff.x, ff.y, FIREFLY_GOLD))
 
-    # Vérification de la traversée de la rivière si la grenouille n'est pas en pause de victoire
     in_river = (GOAL_Y + 25) < frog.y < (START_Y - 25) and frog.goal_timer == 0
     if in_river:
         carrying_plat = None
@@ -292,7 +284,6 @@ while running:
         if sp.life <= 0:
             sparks.remove(sp)
 
-    # --- RENDU GRAPHIQUE ---
     screen.fill(SKY_BG)
     ticks = pygame.time.get_ticks()
 
@@ -322,7 +313,6 @@ while running:
     for sp in sparks:
         sp.draw(screen)
 
-    # --- HUD ET INSTRUCTIONS ---
     title_txt = font_medium.render("VOXEL LILYPAD RIVER HOP — TRAVERSE LA RIVIÈRE", True, TEXT_COLOR)
     screen.blit(title_txt, (WIDTH // 2 - title_txt.get_width() // 2, 12))
 
